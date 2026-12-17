@@ -1,0 +1,8 @@
+.decl Arc(a: int64, b: int64)
+.input Arc(IO="file", filename="Undirected.csv", delimiter=",")
+
+.decl CC(node: int64, cc: min<int64>)
+.output CC
+
+CC(node, node) :- Arc(node, _).
+CC(node, cc) :- Arc(other, node), CC(other, cc).

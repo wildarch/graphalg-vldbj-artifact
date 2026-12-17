@@ -1,0 +1,8 @@
+.decl edge(src: int64, trg: int64)
+.decl dist(id: int64, dist: min<int64>)
+
+.input edge(IO="file", filename="Edges.csv", delimiter=",")
+.output dist
+
+dist(0, 0).
+dist(trg, d + 1) :- dist(src, d), edge(src, trg).

@@ -1,0 +1,66 @@
+projection(
+  call(
+    "
+func prune(val: real) -> bool {
+  return val > real(0.00001);
+}
+
+func divnn(a: real, b: real) -> real {
+  return cast<real>(b != real(0.0)) * cast<real>(a != real(0.0)) * (a / b);
+}
+
+func square(m: real) -> real {
+  return m * m;
+}
+
+func MCL(graph: Matrix<s, s, bool>) -> Matrix<s, s, real> {
+    id = Vector<bool>(graph.nrows);
+    id[:] = bool(true);
+
+    // Normalize columns to create a stochastic matrix M
+    colSumInit = reduceCols(cast<real>(graph));
+    colSumBroadcastInit = cast<real>(id) * colSumInit;
+    M = cast<real>(graph) (.divnn) colSumBroadcastInit;
+
+    for i in int(0):int(20) {
+        // Expansion
+        M = M * M;
+
+        // Inflation
+        M = apply(square, M);
+        colSum = reduceCols(M);
+        colSumBroadcast = cast<real>(id) * colSum;
+        M = M (.divnn) colSumBroadcast;
+
+        // Prune
+        M = select(prune, M);
+    }
+
+    return M;
+}
+    ",
+    vertex_table="Protein",
+    { %os, %ot, %ov } = "MCL"(
+      matrix(
+        { %is, %it, %iv } = projection(
+          join({
+            access(%p1, edges(label = "IS_PART_OF")),
+            access(%p2, edges(label = "IS_PART_OF")),
+          }, {
+            trg(%p1) = trg(%p2)
+          }),
+          {
+            %is = src(%p1),
+            %it = src(%p2),
+            %iv = constant_slot(true)
+          }
+        )
+      )
+    )
+  ),
+  {
+    %s = %os.id,
+    %t = %ot.id,
+    %v = %ov,
+  }
+)

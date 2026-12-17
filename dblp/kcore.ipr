@@ -1,0 +1,58 @@
+// Persons are connected if they authored a publication together. Authorships
+// are unique, so distinct HAS_AUTHOR edges of a publication have distinct
+// authors. Persons that co-authored multiple publications are connected once.
+$graph = aggregate(
+    projection(
+        join({
+            access(%a1, edges(label = "HAS_AUTHOR")),
+            access(%a2, edges(label = "HAS_AUTHOR")),
+        }, {
+            src(%a1) = src(%a2),
+            %a1 != %a2,
+        }),
+        {
+            %p1 = trg(%a1),
+            %p2 = trg(%a2)
+        }
+    ),
+    { },
+    { %p1, %p2 }
+).
+projection(
+  call(
+    "
+func gt_k(v: int, k: int) -> bool {
+  return (v != int(0)) * (v >= k);
+}
+
+func KCore(graph: Matrix<s, s, bool>) -> Vector<s, bool> {
+  k = int(20);
+
+  active = Vector<bool>(graph.nrows);
+  active[:] = bool(true);
+  for i in graph.nrows {
+    active_nb = graph * diag(active);
+    active = active (.*) apply(gt_k, reduceRows(cast<int>(active_nb)), k);
+  }
+
+  return active;
+}
+    ",
+    vertex_table="Person",
+    { %v, %val } = "KCore"(
+      matrix(
+        { %s, %t, %val } = projection(
+          $graph,
+          {
+            %s = %p1,
+            %t = %p2,
+            %val = constant_slot(true),
+          }
+        )
+      )
+    )
+  ),
+  {
+    %id = %v.id,
+  }
+)

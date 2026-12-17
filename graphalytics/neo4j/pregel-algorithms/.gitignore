@@ -1,0 +1,14 @@
+# IntelliJ settings
+.idea
+
+# Ignore Gradle project-specific cache directory
+.gradle
+
+# Ignore Gradle build output directory
+/build
+/bin
+
+# Add gradle wrapper
+!gradle/wrapper/gradle-wrapper.jar
+# Test database written by jqwik
+.jqwik-database

@@ -1,0 +1,25 @@
+// Creates the same co-author graph used as input to K-Core, but does not run
+// the K-Core algorithm. This lets us measure the time needed to construct the
+// input graph.
+$graph = aggregate(
+    projection(
+        join({
+            access(%a1, edges(label = "HAS_AUTHOR")),
+            access(%a2, edges(label = "HAS_AUTHOR")),
+        }, {
+            src(%a1) = src(%a2),
+            %a1 != %a2,
+        }),
+        {
+            %p1 = trg(%a1),
+            %p2 = trg(%a2)
+        }
+    ),
+    { },
+    { %p1, %p2 }
+).
+aggregate(
+    $graph,
+    { %count = count() },
+    {}
+)

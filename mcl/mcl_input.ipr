@@ -1,0 +1,20 @@
+// Creates the same co-membership graph used as input to MCL, but does not run
+// the MCL algorithm. This lets us measure the time needed to construct the
+// input graph.
+$graph = projection(
+    join({
+        access(%p1, edges(label = "IS_PART_OF")),
+        access(%p2, edges(label = "IS_PART_OF")),
+    }, {
+        trg(%p1) = trg(%p2)
+    }),
+    {
+        %is = src(%p1),
+        %it = src(%p2)
+    }
+).
+aggregate(
+    $graph,
+    { %count = count() },
+    {}
+)

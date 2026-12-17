@@ -1,0 +1,17 @@
+#!/bin/bash
+
+set -eo pipefail
+
+cd "$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null 2>&1 && pwd )"
+cd ..
+
+if [[ ! -z $(which yum) ]]; then
+    sudo yum install -y python3-pip maven
+elif [[ ! -z $(which apt-get) ]]; then
+    sudo apt-get update
+    sudo apt-get install -y python3-pip maven
+elif [ "$(uname)" == "Darwin" ]; then
+    brew install maven coreutils
+fi
+
+pip3 install --user duckdb==2.0.0

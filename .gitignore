@@ -1,0 +1,7 @@
+/graphalg-paper-artifact
+__pycache__/
+dblp/*.xml.gz
+dblp/*.dtd
+dblp/*.jar
+dblp/export/
+dblp/dblp.duckdb

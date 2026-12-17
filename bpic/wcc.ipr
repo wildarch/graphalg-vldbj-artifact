@@ -1,0 +1,124 @@
+$graph = aggregate(
+    union({
+        // CI_SC related via common change
+        projection(
+            join({
+                access(%0, edges(oid \in [1009], src_oid \in [1001], trg_oid \in [1003])),
+                access(%1, edges(oid \in [1009], src_oid \in [1001], trg_oid \in [1003])),
+            }, {
+                trg(%0) = trg(%1),
+            }),
+            {
+                %cisc1 = src(%0),
+                %cisc2 = src(%1)
+            }
+        ),
+        // CI_SC associated with interaction that relates to an incident with associated CI_SC
+        projection(
+            join({
+                access(%0, edges(oid \in [1014], src_oid \in [1001], trg_oid \in [1005])),
+                access(%1, edges(oid \in [1019], src_oid \in [1005], trg_oid \in [1007])),
+                access(%2, edges(oid \in [1024], src_oid \in [1001], trg_oid \in [1007])),
+            }, {
+                trg(%0) = src(%1),
+                trg(%1) = trg(%2),
+                %0 != %1,
+                %0 != %2,
+                %1 != %2,
+            }),
+            {
+                %cisc1 = src(%0),
+                %cisc2 = src(%2)
+            }
+        ),
+        // Incident related to one CI_SC causes by another CI_SC
+        projection(
+            join({
+                access(%0, edges(oid \in [1029], src_oid \in [1001], trg_oid \in [1007])),
+                access(%1, edges(oid \in [1024], src_oid \in [1001], trg_oid \in [1007])),
+            }, {
+                trg(%0) = trg(%1),
+                %0 != %1,
+            }),
+            {
+                %cisc1 = src(%0),
+                %cisc2 = src(%1)
+            }
+        ),
+        // Reverse of the above: WCC ignores edge direction, so make the graph symmetric
+        projection(
+            join({
+                access(%0, edges(oid \in [1014], src_oid \in [1001], trg_oid \in [1005])),
+                access(%1, edges(oid \in [1019], src_oid \in [1005], trg_oid \in [1007])),
+                access(%2, edges(oid \in [1024], src_oid \in [1001], trg_oid \in [1007])),
+            }, {
+                trg(%0) = src(%1),
+                trg(%1) = trg(%2),
+                %0 != %1,
+                %0 != %2,
+                %1 != %2,
+            }),
+            {
+                %cisc2 = src(%0),
+                %cisc1 = src(%2)
+            }
+        ),
+        // Reverse of the above: WCC ignores edge direction, so make the graph symmetric
+        projection(
+            join({
+                access(%0, edges(oid \in [1029], src_oid \in [1001], trg_oid \in [1007])),
+                access(%1, edges(oid \in [1024], src_oid \in [1001], trg_oid \in [1007])),
+            }, {
+                trg(%0) = trg(%1),
+                %0 != %1,
+            }),
+            {
+                %cisc2 = src(%0),
+                %cisc1 = src(%1)
+            }
+        ),
+    }),
+    { },
+    { %cisc1, %cisc2 }
+).
+projection(
+  call(
+    "
+func WCC(graph: Matrix<s, s, bool>) -> Matrix<s, s, bool> {
+    id = Vector<bool>(graph.nrows);
+    id[:] = bool(true);
+    label = diag(id);
+
+    for i in graph.nrows {
+        // Keep current label
+        alternatives = label;
+        // ... or take one from the neighbours
+        alternatives += graph * label;
+
+        // Select a new label
+        label = pickAny(alternatives);
+    }
+
+    return label;
+}
+
+    ",
+    vertex_table="CiSc",
+    { %v, %label, %val } = "WCC"(
+      matrix(
+        { %s, %t, %val } = projection(
+          $graph,
+          {
+            %s = %cisc1,
+            %t = %cisc2,
+            %val = constant_slot(true),
+          }
+        )
+      ),
+    )
+  ),
+  {
+    %id = %v.id,
+    %val = %label.id,
+  }
+)

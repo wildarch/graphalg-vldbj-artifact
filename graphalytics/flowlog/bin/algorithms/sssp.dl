@@ -1,0 +1,12 @@
+.decl arc(src: int64, dest: int64, weight: f64)
+.decl init(x: int64, d: f64)
+.decl sssp(x: int64, d: min<f64>)
+
+.input arc(IO="file", filename="Edges.csv", delimiter=",")
+
+.output sssp
+
+init(0, 0.0).
+
+sssp(x, d) :- init(x, d).
+sssp(y, d1 + d2) :- sssp(x, d1), arc(x, y, d2).
